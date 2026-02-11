@@ -1,106 +1,559 @@
-// local-chef-bazar-server/routes/mealRoutes.js
+// const express = require('express');
+// const router = express.Router();
+
+
+
+// const Meal = require('../models/Meal');
+
+// const Review = require('../models/Review');
+
+// const Favorite = require('../models/Favorite');
+
+// const Order = require('../models/Order');
+
+// const verifyToken = require('../middlewares/verifyToken');
+
+
+
+// // ------------------------- PUBLIC: Get meals (cards) -------------------------
+
+// router.get('/meals', async (req, res) => {
+
+//   try {
+
+//     const { sort, order } = req.query;
+
+//     let sortQuery = { createdAt: -1 };
+
+//     if (sort === 'price' && (order === 'asc' || order === 'desc')) {
+
+//       sortQuery = { foodPrice: order === 'desc' ? -1 : 1 };
+
+//     }
+
+//     const meals = await Meal.find().populate('chefId', 'name').sort(sortQuery).lean();
+
+//     const result = meals.map(m => ({
+
+//       _id: m._id,
+
+//       foodName: m.foodName,
+
+//       foodImage: m.foodImage,
+
+//       foodPrice: m.foodPrice,
+
+//       foodRating: m.foodRating,
+
+//       deliveryArea: m.deliveryArea,
+
+//       chefName: m.chefId ? m.chefId.name : 'Unknown',
+
+//       chefId: m.chefId ? m.chefId._id : null
+
+//     }));
+
+//     res.json(result);
+
+//   } catch (err) {
+
+//     console.error('Get meals error:', err);
+
+//     res.status(500).json({ message: 'Server error' });
+
+//   }
+
+// });
+
+
+
+// // ------------------------- PRIVATE: Meal details -------------------------
+
+// router.get('/meals/:id/details', verifyToken, async (req, res) => {
+
+//   try {
+
+//     const meal = await Meal.findById(req.params.id).populate('chefId', 'name experience').lean();
+
+//     if (!meal) return res.status(404).json({ message: 'Meal not found' });
+
+
+
+//     const reviews = await Review.find({ foodId: req.params.id }).sort({ date: -1 }).lean();
+
+//     const isFavorite = await Favorite.exists({ userEmail: req.user.email, mealId: req.params.id });
+
+
+
+//     res.json({
+
+//       _id: meal._id,
+
+//       foodName: meal.foodName,
+
+//       foodImage: meal.foodImage,
+
+//       price: meal.foodPrice,
+
+//       rating: meal.foodRating,
+
+//       ingredients: meal.ingredients || [],
+
+//       deliveryArea: meal.deliveryArea,
+
+//       estimatedDeliveryTime: meal.estimatedDeliveryTime || '45-60 mins',
+
+//       chefName: meal.chefId ? meal.chefId.name : 'Unknown',
+
+//       chefExperience: meal.chefId ? meal.chefId.experience : 'N/A',
+
+//       chefId: meal.chefId ? meal.chefId._id : null,
+
+//       reviews,
+
+//       isFavorite: !!isFavorite
+
+//     });
+
+//   } catch (err) {
+
+//     console.error('Meal details error:', err);
+
+//     res.status(500).json({ message: 'Server error' });
+
+//   }
+
+// });
+
+
+
+// // ------------------------- PRIVATE: Post review -------------------------
+
+// router.post('/reviews', verifyToken, async (req, res) => {
+
+//   const { foodId, rating, comment } = req.body;
+
+//   if (!foodId || !rating || !comment) return res.status(400).json({ message: 'All fields required' });
+
+
+
+//   try {
+
+//     const review = await Review.create({
+
+//       foodId,
+
+//       reviewerName: req.user.name || req.user.email,
+
+//       reviewerImage: req.user.image || 'https://i.ibb.co/default-user.jpg',
+
+//       rating,
+
+//       comment
+
+//     });
+
+//     res.status(201).json({ message: 'Review submitted successfully!', review });
+
+//   } catch (err) {
+
+//     console.error('Review submit error:', err);
+
+//     res.status(500).json({ message: 'Failed to submit review' });
+
+//   }
+
+// });
+
+
+
+// // ------------------------- PRIVATE: Add favorite -------------------------
+
+// router.post('/favorites', verifyToken, async (req, res) => {
+
+//   try {
+
+//     const { mealId, mealName, chefId, chefName, price } = req.body;
+
+//     if (!mealId) return res.status(400).json({ message: 'mealId required' });
+
+
+
+//     const exists = await Favorite.findOne({ userEmail: req.user.email, mealId });
+
+//     if (exists) return res.status(409).json({ message: 'Meal already in favorites' });
+
+
+
+//     const fav = await Favorite.create({
+
+//       userEmail: req.user.email,
+
+//       mealId,
+
+//       mealName,
+
+//       chefId,
+
+//       chefName,
+
+//       price
+
+//     });
+
+
+
+//     res.status(201).json({ message: 'Meal added to favorites successfully!', favorite: fav });
+
+//   } catch (err) {
+
+//     console.error('Favorite error:', err);
+
+//     res.status(500).json({ message: 'Failed to add to favorites' });
+
+//   }
+
+// });
+
+
+
+// // ------------------------- PRIVATE: Create order -------------------------
+
+// router.post('/orders', verifyToken, async (req, res) => {
+
+//   const { foodId, mealName, price, quantity, chefId, userAddress } = req.body;
+
+//   if (!foodId || !mealName || !price || !quantity || !chefId || !userAddress) {
+
+//     return res.status(400).json({ message: 'Missing required order fields' });
+
+//   }
+
+
+
+//   try {
+
+//     const newOrder = await Order.create({
+
+//       foodId,
+
+//       mealName,
+
+//       price,
+
+//       quantity,
+
+//       chefId,
+
+//       userEmail: req.user.email,
+
+//       userAddress,
+
+//       orderStatus: 'pending',
+
+//       paymentStatus: 'Pending',
+
+//       orderTime: new Date()
+
+//     });
+
+
+
+//     console.log('📦 New Order Saved:', newOrder);
+
+//     res.status(201).json({ message: 'Order placed successfully!', order: newOrder });
+
+//   } catch (err) {
+
+//     console.error('Order error:', err);
+
+//     res.status(500).json({ message: 'Failed to place order.' });
+
+//   }
+
+// });
+
+
+
+// module.exports = router;
+
+
 const express = require('express');
+
 const router = express.Router();
+
+
+
 const Meal = require('../models/Meal');
 
-// --- Placeholder for Authentication Middleware ---
-// NOTE: This is a placeholder. In a real application, this would decode a JWT 
-// token from the header to identify the user.
-const verifyAuth = (req, res, next) => {
-    // For now, we will assume the user is NOT logged in if no header is present.
-    // Replace 'req.headers.authorization' with your actual token check.
-    if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-        // If a token exists, we simulate a logged-in user for the conditional check
-        req.user = { id: 'user123', role: 'customer' }; 
-        next();
-    } else {
-        // If no token or invalid format, the user is treated as logged out (public access)
-        req.user = null; 
-        next();
-    }
-};
+const Review = require('../models/Review');
+
+const Favorite = require('../models/Favorite');
+
+const Order = require('../models/Order');
+
+const verifyToken = require('../middlewares/verifyToken');
 
 
-// 1. PUBLIC ROUTE: GET /api/meals
-// Fetches all meals for the card view, supporting sorting by price.
+
+// ------------------------- PUBLIC: Get meals (cards) -------------------------
+
 router.get('/meals', async (req, res) => {
-    try {
-        const { sort, order } = req.query; // e.g., sort=price, order=asc|desc
-        
-        let sortQuery = {};
-        
-        // Handle Sorting Logic: Use 1 for ASC, -1 for DESC
-        if (sort === 'price' && (order === 'asc' || order === 'desc')) {
-            const sortOrderValue = order === 'desc' ? -1 : 1; 
-            sortQuery = { foodPrice: sortOrderValue };
-        } else {
-            // Default sort: newest meals first
-            sortQuery = { createdAt: -1 }; 
-        }
 
-        // Fetch Meals: Use .populate() to get the Chef Name
-        const meals = await Meal.find()
-            .populate('chefId', 'name') // Only fetch the 'name' field from the 'Chef' model
-            .sort(sortQuery)
-            .lean(); // Use .lean() for faster query execution when not saving changes
-        
-        // Transform Data: Prepare the minimal, clean structure required by the frontend card
-        const mealCards = meals.map(meal => ({
-            _id: meal._id,
-            foodName: meal.foodName,
-            foodImage: meal.foodImage,
-            foodPrice: meal.foodPrice,
-            foodRating: meal.foodRating,
-            deliveryArea: meal.deliveryArea,
-            // Extracted Chef details from the populated 'chefId' object
-            chefName: meal.chefId ? meal.chefId.name : 'N/A',
-            chefId: meal.chefId ? meal.chefId._id : null,    
-        }));
+  try {
 
-        res.json(mealCards); // Send the sorted and formatted array
+    const { sort, order } = req.query;
 
-    } catch (error) {
-        console.error("Error fetching meals:", error);
-        res.status(500).json({ message: "Server error while retrieving meals." });
+    let sortQuery = { createdAt: -1 };
+
+    if (sort === 'price' && (order === 'asc' || order === 'desc')) {
+
+      sortQuery = { foodPrice: order === 'desc' ? -1 : 1 };
+
     }
+
+    const meals = await Meal.find().populate('chefId', 'name').sort(sortQuery).lean();
+
+    const result = meals.map(m => ({
+
+      _id: m._id,
+
+      foodName: m.foodName,
+
+      foodImage: m.foodImage,
+
+      foodPrice: m.foodPrice,
+
+      foodRating: m.foodRating,
+
+      deliveryArea: m.deliveryArea,
+
+      chefName: m.chefId ? m.chefId.name : 'Unknown',
+
+      chefId: m.chefId ? m.chefId._id : null
+
+    }));
+
+    res.json(result);
+
+  } catch (err) {
+
+    console.error('Get meals error:', err);
+
+    res.status(500).json({ message: 'Server error' });
+
+  }
+
 });
 
 
-// 2. CONDITIONAL ROUTE: GET /api/meals/:id
-// Fetches meal details. Conditional access based on login status.
-router.get('/meals/:id', verifyAuth, async (req, res) => {
-    const mealId = req.params.id;
-    
-    // --- Conditional Access Check ---
-    if (!req.user) {
-         // User is NOT logged in: Deny access (401)
-         // The frontend will intercept this 401 status and redirect to the Login Page
-         return res.status(401).json({ 
-            message: "Authentication required to view meal details. Please log in." 
-        });
-    }
 
-    // --- Access Granted: Fetch Details ---
-    try {
-        const meal = await Meal.findById(mealId)
-            .populate('chefId', 'name')
-            .lean();
+// ------------------------- PRIVATE: Meal details -------------------------
 
-        if (!meal) {
-            return res.status(404).json({ message: "Meal not found." });
-        }
-        
-        // Return full meal details (assuming this includes more info than the card)
-        res.json({
-            ...meal,
-            chefName: meal.chefId.name,
-            // Include other sensitive/detailed info here
-        });
+router.get('/meals/:id/details', async (req, res) => {
 
-    } catch (error) {
-        console.error(`Error fetching meal ${mealId}:`, error);
-        res.status(500).json({ message: "Server error." });
-    }
+  try {
+
+    const meal = await Meal.findById(req.params.id).populate('chefId', 'name experience').lean();
+
+    if (!meal) return res.status(404).json({ message: 'Meal not found' });
+
+
+
+    const reviews = await Review.find({ foodId: req.params.id }).sort({ date: -1 }).lean();
+
+    const isFavorite = await Favorite.exists({ userEmail: req.user.email, mealId: req.params.id });
+
+
+
+    res.json({
+
+      _id: meal._id,
+
+      foodName: meal.foodName,
+
+      foodImage: meal.foodImage,
+
+      price: meal.foodPrice,
+
+      rating: meal.foodRating,
+
+      ingredients: meal.ingredients || [],
+
+      deliveryArea: meal.deliveryArea,
+
+      estimatedDeliveryTime: meal.estimatedDeliveryTime || '45-60 mins',
+
+      chefName: meal.chefId ? meal.chefId.name : 'Unknown',
+
+      chefExperience: meal.chefId ? meal.chefId.experience : 'N/A',
+
+      chefId: meal.chefId ? meal.chefId._id : null,
+
+      reviews,
+
+      isFavorite: !!isFavorite
+
+    });
+
+  } catch (err) {
+
+    console.error('Meal details error:', err);
+
+    res.status(500).json({ message: 'Server error' });
+
+  }
+
 });
+
+
+
+// ------------------------- PRIVATE: Post review -------------------------
+
+router.post('/reviews', verifyToken, async (req, res) => {
+
+  const { foodId, rating, comment } = req.body;
+
+  if (!foodId || !rating || !comment) return res.status(400).json({ message: 'All fields required' });
+
+
+
+  try {
+
+    const review = await Review.create({
+
+      foodId,
+
+      reviewerName: req.user.name || req.user.email,
+
+      reviewerImage: req.user.image || 'https://i.ibb.co/default-user.jpg',
+
+      rating,
+
+      comment
+
+    });
+
+    res.status(201).json({ message: 'Review submitted successfully!', review });
+
+  } catch (err) {
+
+    console.error('Review submit error:', err);
+
+    res.status(500).json({ message: 'Failed to submit review' });
+
+  }
+
+});
+
+
+
+// ------------------------- PRIVATE: Add favorite -------------------------
+
+router.post('/favorites', verifyToken, async (req, res) => {
+
+  try {
+
+    const { mealId, mealName, chefId, chefName, price } = req.body;
+
+    if (!mealId) return res.status(400).json({ message: 'mealId required' });
+
+
+
+    const exists = await Favorite.findOne({ userEmail: req.user.email, mealId });
+
+    if (exists) return res.status(409).json({ message: 'Meal already in favorites' });
+
+
+
+    const fav = await Favorite.create({
+
+      userEmail: req.user.email,
+
+      mealId,
+
+      mealName,
+
+      chefId,
+
+      chefName,
+
+      price
+
+    });
+
+
+
+    res.status(201).json({ message: 'Meal added to favorites successfully!', favorite: fav });
+
+  } catch (err) {
+
+    console.error('Favorite error:', err);
+
+    res.status(500).json({ message: 'Failed to add to favorites' });
+
+  }
+
+});
+
+
+
+// ------------------------- PRIVATE: Create order -------------------------
+
+router.post('/orders', verifyToken, async (req, res) => {
+
+  const { foodId, mealName, price, quantity, chefId, userAddress } = req.body;
+
+  if (!foodId || !mealName || !price || !quantity || !chefId || !userAddress) {
+
+    return res.status(400).json({ message: 'Missing required order fields' });
+
+  }
+
+
+
+  try {
+
+    const newOrder = await Order.create({
+
+      foodId,
+
+      mealName,
+
+      price,
+
+      quantity,
+
+      chefId,
+
+      userEmail: req.user.email,
+
+      userAddress,
+
+      orderStatus: 'pending',
+
+      paymentStatus: 'Pending',
+
+      orderTime: new Date()
+
+    });
+
+
+
+    console.log('📦 New Order Saved:', newOrder);
+
+    res.status(201).json({ message: 'Order placed successfully!', order: newOrder });
+
+  } catch (err) {
+
+    console.error('Order error:', err);
+
+    res.status(500).json({ message: 'Failed to place order.' });
+
+  }
+
+});
+
+
 
 module.exports = router;
